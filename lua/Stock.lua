@@ -86,6 +86,8 @@ end
 --------------------------------------------------------------------------------
 -- Сумка: мана-батареи
 --------------------------------------------------------------------------------
+local batteryKinds = {} -- числовой ResourceId -> результат распознавания в этой сессии
+
 function Stock.ReadBag()
 	local items = containerLib.GetItems( ITEM_CONT_INVENTORY )
 	-- Ожидаем: сумка может быть ещё не загружена (nil) — батарей 0, пересчитаем по событию сумки
@@ -93,15 +95,30 @@ function Stock.ReadBag()
 		amounts.battery = 0
 		return
 	end
-	local total = 0
-	-- в таблице сумки бывают пустые слоты, поэтому pairs, а не обход по индексам
+	local total, counted = 0, {}
 	for _, itemId in pairs( items ) do
-		local info = itemLib.GetItemInfo( itemId )
-		-- Ожидаем: предмет мог исчезнуть из сумки, пока мы её читаем (nil) — пропускаем
-		if info and IsBatteryName( MA.S( info.name ) ) then
-			local stack = itemLib.GetStackInfo( itemId )
-			-- Ожидаем: у предмета не в стопке GetStackInfo возвращает nil — тогда он один
-			total = total + ( stack and stack.count or 1 )
+		local resource = itemLib.GetResourceId( itemId )
+		local key = resource and resource:GetIntId()
+		local battery = key and batteryKinds[ key ]
+		if battery == nil then
+			local info = itemLib.GetItemInfo( itemId )
+			-- Ожидаем: предмет мог исчезнуть во время чтения — не запоминаем отсутствие данных.
+			if info then
+				battery = IsBatteryName( MA.S( info.name ) )
+				if key then batteryKinds[ key ] = battery end
+			end
+		end
+		if battery then
+			if key then
+				if not counted[ key ] then
+					counted[ key ] = true
+					total = total + containerLib.GetResourceItemStackCount( resource, ITEM_CONT_INVENTORY )
+				end
+			else
+				-- Ожидаем: не каждый ресурс имеет числовой ID — такую стопку считаем отдельно.
+				local stack = itemLib.GetStackInfo( itemId )
+				total = total + ( stack and stack.count or 1 )
+			end
 		end
 	end
 	amounts.battery = total

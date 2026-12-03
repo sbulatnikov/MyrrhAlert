@@ -130,3 +130,53 @@ itemLib = {
 	GetItemInfo = function( item ) return { name = WS( item.name ) } end,
 	GetStackInfo = function( item ) return item.count and { count = item.count, limit = 100 } or nil end,
 }
+
+unpack = unpack or table.unpack
+
+-- Детерминированная очередь, независимая от EVENT_SECOND_TIMER.
+local delayed, delayNow = {}, 0
+function common.DelayedCall( ms, fn, ... )
+	assert( ms > 0 )
+	local id = 1
+	while delayed[ id ] do id = id + 1 end -- как в игре: освобождённые ссылки используются повторно
+	delayed[ id ] = { at = delayNow + ms, fn = fn, args = { ... } }
+	return id
+end
+function common.CancelDelayedCall( id )
+	local found = delayed[ id ] ~= nil
+	delayed[ id ] = nil
+	return found
+end
+function AdvanceDelay( ms )
+	local target = delayNow + ms
+	while true do
+		local nextId, at
+		for id, call in pairs( delayed ) do
+			if call.at <= target and ( not at or call.at < at ) then nextId, at = id, call.at end
+		end
+		if not nextId then break end
+		delayNow = at
+		local call = delayed[ nextId ]
+		delayed[ nextId ] = nil
+		call.fn( unpack( call.args ) )
+	end
+	delayNow = target
+end
+function ResetDelay() delayed, delayNow = {}, 0 end
+
+local resourceKeys, nextResource = {}, 0
+function itemLib.GetResourceId( item )
+	local kind = item.resource or item.name
+	if not resourceKeys[ kind ] then nextResource = nextResource + 1 resourceKeys[ kind ] = nextResource end
+	return { kind = kind, GetIntId = function() if item.noInt then return nil end return resourceKeys[ kind ] end }
+end
+STACK_READS = 0
+function containerLib.GetResourceItemStackCount( resource, slotType )
+	assert( slotType == ITEM_CONT_INVENTORY )
+	STACK_READS = STACK_READS + 1
+	local total = 0
+	for _, item in pairs( BAG or {} ) do
+		if ( item.resource or item.name ) == resource.kind then total = total + ( item.count or 1 ) end
+	end
+	return total
+end

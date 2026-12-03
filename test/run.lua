@@ -12,7 +12,7 @@ local function check( what, cond )
 	end
 end
 
-local function fire( ev, p ) EVENTS[ ev ]( p or {} ) end
+local function fire( ev, p ) EVENTS[ ev ]( p or {} ) if ev:find( "EVENT_CONTAINER_ITEM_", 1, true ) then AdvanceDelay( 75 ) end end
 local function slash( text ) fire( "EVENT_UNKNOWN_SLASH_COMMAND", { text = WS( text ) } ) end
 local function currencyEvent( key ) fire( "EVENT_CURRENCY_VALUE_CHANGED", { sysName = CUR_ID[ key ].sysName, id = CUR_ID[ key ], delta = 1 } ) end
 local function setMyrrh( n )
@@ -212,6 +212,25 @@ CONFIG.MyrrhAlert = { ma = { version = 1, threshold = 250 } }
 MA.Cfg.Load()
 check( "настройки версии 1: порог мирры переезжает, новые пороги выключены",
 	MA.cfg.myrrh == 250 and MA.cfg.threshold == nil and MA.cfg.battery == 0 and MA.cfg.memory == 0 and MA.cfg.version == 2 )
+
+-- Серия событий сумки объединяется, а ресурсы считаются ровно один раз.
+BAG = { { name = "Мана-батарея", count = 4 }, { name = "Мана-батарея", count = 6 },
+ { name = "Батарея маны", count = 3, noInt = true }, { name = "Батарея маны", count = 2, noInt = true } }
+local beforeBag, beforeStack = BAG_READS, STACK_READS
+for i = 1, 20 do EVENTS.EVENT_CONTAINER_ITEM_CHANGED( { slotType = ITEM_CONT_INVENTORY } ) end
+AdvanceDelay( 74 )
+check( "серия событий не читает сумку раньше 75 мс", BAG_READS == beforeBag )
+AdvanceDelay( 1 )
+check( "20 событий — одно чтение сумки", BAG_READS == beforeBag + 1 )
+check( "две стопки одного ресурса — один вызов движка", STACK_READS == beforeStack + 1 )
+check( "без int-id стопки считаются отдельно", MA.Stock.Amount( "battery" ) == 15 )
+EVENTS.EVENT_CONTAINER_ITEM_CHANGED( { slotType = ITEM_CONT_INVENTORY } )
+slash( "/myrrh" )
+local immediateReads = BAG_READS
+local unrelated = false
+common.DelayedCall( 75, function() unrelated = true end )
+AdvanceDelay( 75 )
+check( "ручное обновление отменяет повторное чтение и не чужой таймер", BAG_READS == immediateReads and unrelated )
 
 print( string.format( "тестов: %d, провалов: %d", passed + failed, failed ) )
 os.exit( failed == 0 and 0 or 1 )
