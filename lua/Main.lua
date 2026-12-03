@@ -19,7 +19,9 @@ local function RefreshCurrencies()
 	Refresh()
 end
 
+local bagCall = nil
 local function RefreshBag()
+	if bagCall then common.CancelDelayedCall( bagCall ) bagCall = nil end
 	Stock.ReadBag()
 	Refresh()
 end
@@ -35,7 +37,12 @@ local function OnBagItem( p )
 	if p.slotType ~= ITEM_CONT_INVENTORY then return end
 	-- Ожидаем: предмет просто переложили внутри сумки — количество не изменилось, не пересчитываем
 	if p.isNewItem == false or p.isRemovedItem == false then return end
-	RefreshBag()
+	if not bagCall then
+		bagCall = common.DelayedCall( 75, function()
+			bagCall = nil
+			RefreshBag()
+		end )
+	end
 end
 
 local function SetThreshold( key, n )
