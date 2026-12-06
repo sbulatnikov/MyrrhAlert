@@ -25,3 +25,8 @@ tools\   strip_debug.py — вырезает отладку при сборке;
 ```
 
 Сборка и установка из корня `C:\Development\Allods`: `python tools\build.py MyrrhAlert [--release]`.
+
+## AOPanel / AOPanelMod / AOPanelModFetish
+
+Кнопка автоматически появляется на панели. ЛКМ открывает или закрывает окно.
+Экранные предупреждения остаются видимыми независимо от панели; команда /myrrh сохранена.

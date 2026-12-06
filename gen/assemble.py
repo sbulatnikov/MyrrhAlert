@@ -54,6 +54,10 @@ open(os.path.join(OUT, 'AddonDesc.(UIAddon).xdb'), 'w', encoding='utf-8').write(
 ''' % (NAME, VERSION, ''.join('\t\t<Item href="Scripts/%s.lua" />\n' % s for s in SCRIPTS)))
 
 # проверка ссылок: каждый href в .xdb ведёт на существующий файл
+# Создаём иконку до проверки ресурсов и выхода из сборщика.
+import panel_icon
+panel_icon.apply(OUT)
+
 bad = 0
 for root, _, files in os.walk(OUT):
     for f in files:

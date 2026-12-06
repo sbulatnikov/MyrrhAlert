@@ -82,6 +82,59 @@ local REACTIONS = {
 	ma_threshold_focus = UI.OnFocus,
 }
 
+-- AOPanel: подписки ставятся до появления аватара, а кнопка - после готовности UI.
+local panelReady, panelSeen, panelRegistered = false, false, false
+local panelNames = { "UserAddon/AOPanelMod", "UserAddon/AOPanel", "UserAddon/AOPanelModFetish" }
+
+local function PanelLoaded()
+	for _, name in ipairs( panelNames ) do
+		local info = common.GetAddonInfo( name )
+		-- Ожидаем: панель не установлена или выключена - оставляем отдельную кнопку.
+		if info and info.state == ADDON_STATE_LOADED then return true end
+	end
+	return false
+end
+
+local function PanelRegister()
+	if not panelReady then return end
+	common.SendUserModsEvent( "AOPANEL_SEND_ADDON", {
+		name = "MyrrhAlert", sysName = "MyrrhAlert",
+		param = { ptype = "button", size = 22, icon = MA.W( "AOPanelIcon" ),
+			header = { val = userMods.ToWString( "" ) } }
+	} )
+	panelRegistered = true
+
+end
+
+local function PanelStart()
+	panelSeen = true
+	PanelRegister() -- повторный START означает, что панель пересоздала свои кнопки
+end
+
+local function PanelState( p )
+	if p.name ~= panelNames[ 1 ] and p.name ~= panelNames[ 2 ] and p.name ~= panelNames[ 3 ] then return end
+	if p.state == ADDON_STATE_LOADED then
+		panelSeen = true
+		if not panelRegistered then PanelRegister() end
+	elseif p.state == ADDON_STATE_UNLOADING or p.state == ADDON_STATE_NOT_LOADED
+		or p.state == ADDON_STATE_NOT_INITED or p.state == ADDON_STATE_RELOADING then
+		panelSeen, panelRegistered = false, false
+
+	end
+end
+
+local function InitPanel()
+	panelReady = true
+	if panelSeen or PanelLoaded() then PanelRegister() end
+end
+
+common.RegisterEventHandler( PanelStart, "AOPANEL_START" )
+common.RegisterEventHandler( PanelState, "EVENT_ADDON_LOAD_STATE_CHANGED" )
+common.RegisterEventHandler( function( p )
+	if panelReady and p.sender == "MyrrhAlert" then Stock.ReadCurrencies() RefreshBag() UI.ShowWindow( not MA.W( "MAWindow" ):IsVisible() ) end
+end, "AOPANEL_BUTTON_LEFT_CLICK" )
+
+
 local function Start()
 	if started then return end
 	started = true
@@ -99,6 +152,7 @@ local function Start()
 	common.RegisterEventHandler( OnSlash, "EVENT_UNKNOWN_SLASH_COMMAND" )
 	Stock.ReadCurrencies()
 	RefreshBag()
+	InitPanel()
 end
 
 common.RegisterEventHandler( Start, "EVENT_AVATAR_CREATED" )

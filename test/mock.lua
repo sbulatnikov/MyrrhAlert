@@ -31,6 +31,7 @@ EVENTS, REACTIONS = {}, {}
 DND = {}        -- что аддон отдал LibDnD: окно и то, за что его тянут
 DnD = { Init = function( movable, reacting ) DND.movable, DND.reacting = movable, reacting end }
 common = {
+	GetAddonInfo = function() return false end,
 	RegisterReactionHandler = function( f, r ) REACTIONS[ r ] = f end,
 	GetAddonName = function() return "MyrrhAlert" end,
 	RegisterEventHandler = function( f, ev )
