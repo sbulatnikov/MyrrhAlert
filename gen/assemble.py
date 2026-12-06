@@ -54,6 +54,10 @@ open(os.path.join(OUT, 'AddonDesc.(UIAddon).xdb'), 'w', encoding='utf-8').write(
 ''' % (NAME, VERSION, ''.join('\t\t<Item href="Scripts/%s.lua" />\n' % s for s in SCRIPTS)))
 
 # проверка ссылок: каждый href в .xdb ведёт на существующий файл
+# Создаём иконку до проверки ресурсов и выхода из сборщика.
+import panel_icon
+panel_icon.apply(OUT)
+
 bad = 0
 for root, _, files in os.walk(OUT):
     for f in files:
@@ -84,7 +88,3 @@ wid = os.path.join(OUT, 'Widgets')
 orphans = [f for f in os.listdir(wid) if f.endswith('.xdb') and os.path.join(wid, f) not in seen]
 print('broken refs:', bad, '| orphan widgets:', orphans, '| files:', sum(len(fs) for _, _, fs in os.walk(OUT)))
 sys.exit(1 if bad or orphans else 0)
-
-# The panel clones this descriptor, including its static texture.
-import panel_icon
-panel_icon.apply(OUT)
