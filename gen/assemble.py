@@ -84,3 +84,7 @@ wid = os.path.join(OUT, 'Widgets')
 orphans = [f for f in os.listdir(wid) if f.endswith('.xdb') and os.path.join(wid, f) not in seen]
 print('broken refs:', bad, '| orphan widgets:', orphans, '| files:', sum(len(fs) for _, _, fs in os.walk(OUT)))
 sys.exit(1 if bad or orphans else 0)
+
+# The panel clones this descriptor, including its static texture.
+import panel_icon
+panel_icon.apply(OUT)
