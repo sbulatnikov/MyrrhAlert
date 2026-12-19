@@ -86,5 +86,6 @@ def walk(path):
 walk(os.path.join(OUT, 'AddonDesc.(UIAddon).xdb'))
 wid = os.path.join(OUT, 'Widgets')
 orphans = [f for f in os.listdir(wid) if f.endswith('.xdb') and os.path.join(wid, f) not in seen]
+shutil.copyfile(os.path.join(ROOT, 'addon-manifest.json'), os.path.join(OUT, 'addon-manifest.json'))
 print('broken refs:', bad, '| orphan widgets:', orphans, '| files:', sum(len(fs) for _, _, fs in os.walk(OUT)))
 sys.exit(1 if bad or orphans else 0)
