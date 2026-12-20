@@ -33,6 +33,14 @@ fire( "EVENT_AVATAR_CREATED" )
 check( "порог по умолчанию 100", MA.cfg.myrrh == 100 )
 check( "37 < 100 — надпись видна", warning() == true )
 
+common.GetLocalDateTime = function() return 1000 end
+common.GetMsFromDateTime = function(t) return t end
+REACTIONS.ma_toggle( { active = true } )
+REACTIONS.ma_toggle( { active = false } )
+assert( WIDGETS.MAWindow.visible )
+REACTIONS.ma_toggle( {} )
+assert( not WIDGETS.MAWindow.visible )
+
 setMyrrh( 100 )
 check( "100 при пороге 100 — мирры хватает, надписи нет", warning() == false )
 setMyrrh( 99 )

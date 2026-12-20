@@ -5,7 +5,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 LUA = sys.argv[1]
-for name, ns, host, right in [('MyrrhAlert', 'MA', '', False)]:
+for name, ns, host, right in [('MyrrhAlert', 'MA', 'MAButton', False)]:
     source = (ROOT / 'lua/Main.lua').read_text(encoding='utf-8')
     block = source.split('-- AOPanel:', 1)[1].split('local function Start()', 1)[0]
     block = '-- AOPanel:' + block
@@ -16,6 +16,7 @@ local events, sent, loaded = {}, {}, false
 local widget = { visible = true, IsVisible = function(self) return self.visible end }
 local window = { visible = false, IsVisible = function(self) return self.visible end }
 local left, right, lastParams = 0, 0, nil
+local function ToggleSettings() left = left + 1 end
 local function toggle() left = left + 1 end
 local function rclick(p) right = right + 1 lastParams = p end
 UI = { ToggleWindow = toggle, OnPause = rclick, OnButtonTarget = rclick,
@@ -29,6 +30,7 @@ local function OnRmb(p) rclick(p) end
 ADDON_STATE_LOADED, ADDON_STATE_UNLOADING = 1, 2
 ADDON_STATE_NOT_LOADED, ADDON_STATE_NOT_INITED, ADDON_STATE_RELOADING = 3, 4, 5
 common = {
+ GetAddonMainForm = function() return nil end,
  SendUserModsEvent = function(ev, p) assert(ev == "AOPANEL_SEND_ADDON") sent[#sent+1] = p end,
  RegisterEventHandler = function(fn, ev) assert(not events[ev]) events[ev] = fn end,
  GetAddonInfo = function(name)
@@ -49,6 +51,27 @@ NS = { W = function(name) if name == "MAWindow" then return window end return wi
             'late': 'InitPanel() assert(#sent == 0) events.AOPANEL_START({})',
         }[scenario]
         checks = '''
+local slot
+local main = {GetChildUnchecked=function(_, key) assert(key==NAME) return slot end}
+local form = {GetChildUnchecked=function(_, key) assert(key=="MainPanel") return main end}
+common.GetAddonMainForm=function(name) if name=="UserAddon/AOPanelModFetish" then return form end end
+local function create(id)
+ slot={visible=true, refs=0, IsValid=function(w) return not w.dead end,
+ GetInstanceId=function() return id end, IsVisible=widget.IsVisible,
+ SetOnShowNotification=function(w,on) w.refs=w.refs+(on and 1 or -1) end}
+end
+events.AOPANEL_START({})
+assert(widget.visible, "excluded at login")
+create(1)
+CheckPanel()
+assert(not widget.visible)
+slot.visible=false
+events.EVENT_WIDGET_SHOW_CHANGED({widget=slot})
+assert(widget.visible and slot.refs==1)
+slot.dead=true
+create(2)
+CheckPanel()
+assert(not widget.visible and slot.refs==1)
 events.AOPANEL_BUTTON_LEFT_CLICK({sender="SomeoneElse"}) assert(left == 0)
 events.AOPANEL_BUTTON_LEFT_CLICK({sender=NAME}) assert(left == 1)
 events.AOPANEL_START({})
@@ -63,7 +86,7 @@ events.AOPANEL_START({}) assert(#sent == n + 1, "restart must re-register")
 events.EVENT_ADDON_LOAD_STATE_CHANGED({name="UserAddon/Other",state=ADDON_STATE_UNLOADING})
 HOST_HIDDEN
 events.EVENT_ADDON_LOAD_STATE_CHANGED({name="UserAddon/AOPanelModFetish",state=ADDON_STATE_UNLOADING})
-assert(widget.visible, "standalone button not restored")
+assert(widget.visible and slot.refs==0, "standalone button not restored")
 events.EVENT_ADDON_LOAD_STATE_CHANGED({name="UserAddon/AOPanel",state=ADDON_STATE_LOADED})
 assert(#sent == n + 2)
 HOST_HIDDEN

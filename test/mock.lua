@@ -43,6 +43,7 @@ common = {
 -- Виджеты: помнят, показаны ли, и сколько раз их переключали
 local Widget = {}
 Widget.__index = Widget
+function Widget.IsVisible( w ) return w.visible end
 function Widget.Show( w, on ) w.visible = on w.showCalls = w.showCalls + 1 end
 function Widget.SetVal( w, tag, v ) assert( tag == "value" ) w.val = v.s end
 function Widget.SetText( w, v ) w.text = v.s end
