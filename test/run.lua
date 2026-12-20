@@ -33,13 +33,28 @@ fire( "EVENT_AVATAR_CREATED" )
 check( "порог по умолчанию 100", MA.cfg.myrrh == 100 )
 check( "37 < 100 — надпись видна", warning() == true )
 
-common.GetLocalDateTime = function() return 1000 end
-common.GetMsFromDateTime = function(t) return t end
+local now = 1000
+common.GetLocalDateTimeMs = function() return now end
+REACTIONS.ma_toggle( { active = true } )
+check( "одиночное нажатие открывает настройки", WIDGETS.MAWindow.visible )
+REACTIONS.ma_toggle( { active = true } )
+check( "повторное нажатие закрывает настройки", not WIDGETS.MAWindow.visible )
 REACTIONS.ma_toggle( { active = true } )
 REACTIONS.ma_toggle( { active = false } )
 assert( WIDGETS.MAWindow.visible )
 REACTIONS.ma_toggle( {} )
 assert( not WIDGETS.MAWindow.visible )
+
+DnD.Dragging = 1
+DnD.Widgets = { { wtMovable = WIDGETS.MAButton } }
+DnD.Place, DnD.Reset = { posX = 20 }, { posX = 10 }
+REACTIONS.ma_toggle( { active = true } )
+DnD.Dragging = nil
+REACTIONS.ma_toggle( { active = false } )
+check( "перетаскивание не открывает окно", not WIDGETS.MAWindow.visible )
+REACTIONS.ma_toggle( { active = false } )
+check( "одиночное отпускание открывает настройки", WIDGETS.MAWindow.visible )
+REACTIONS.ma_toggle( {} )
 
 setMyrrh( 100 )
 check( "100 при пороге 100 — мирры хватает, надписи нет", warning() == false )
