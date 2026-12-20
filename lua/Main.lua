@@ -81,6 +81,7 @@ local function ToggleSettings()
 end
 
 local ignoreUntil = 0
+local buttonPressed = false
 local function ButtonMoved()
 	local drag = DnD.Dragging and DnD.Widgets[ DnD.Dragging ]
 	if not drag or drag.wtMovable ~= MA.W( "MAButton" ) then return false end
@@ -89,12 +90,15 @@ local function ButtonMoved()
 end
 
 local function Now()
-	return common.GetMsFromDateTime( common.GetLocalDateTime() )
+	return common.GetLocalDateTimeMs()
 end
 
 local REACTIONS = {
 	ma_toggle = function( p )
-		if p.active == true or ButtonMoved() or Now() < ignoreUntil then return end
+		-- Одиночная реакция и пара нажатие/отпускание дают один щелчок.
+		local pairedRelease = buttonPressed and p.active == false
+		buttonPressed = p.active == true
+		if pairedRelease or ButtonMoved() or Now() < ignoreUntil then return end
 		ToggleSettings()
 	end,
 	ma_close = UI.OnClose,
