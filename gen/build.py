@@ -157,4 +157,7 @@ children += ['Apply.(WidgetButton).xdb', 'HintText.(WidgetTextView).xdb']
 
 X.panel('MAWindow', PL(440, 240, WW, WH), back=WIN_FRAME, children=children, visible=False, priority=900)
 
-X.form('MyrrhAlert', ['Warning%d.(WidgetTextView).xdb' % i for i in range(1, N + 1)] + ['MAWindow.(WidgetPanel).xdb'])
+X.button('MAButton', PL(360, 12, 32, 32),
+         [{'normal': 'Textures/Myrrh.Stretch.(WidgetLayerSimpleTexture).xdb', 'reaction': 'ma_toggle'}],
+         priority=800)
+X.form('MyrrhAlert', ['MAButton.(WidgetButton).xdb'] + ['Warning%d.(WidgetTextView).xdb' % i for i in range(1, N + 1)] + ['MAWindow.(WidgetPanel).xdb'])
